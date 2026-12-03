@@ -212,18 +212,19 @@ namespace TAOSW.DSC_Decoder.UI
                 var squelchLevelDetector = new SquelchLevelDetector(0.0000001f, 0f);
 
                 _autoTuner.OnFrequenciesDetected += OnFrequenciesDetected;
-                
-                // Sync the initial auto-tuning state with the FrequencyBarChart
-                if (_frequencyChart != null)
+
+                // Read and update chart state on the UI thread; receiver initialization runs in the background.
+                await Avalonia.Threading.Dispatcher.UIThread.InvokeAsync(() =>
                 {
+                    if (_frequencyChart == null)
+                        return;
+
                     var initialAutoTuningState = _frequencyChart.IsAutoTuningEnabled;
                     _autoTuner.IsAutoTuningEnabled = initialAutoTuningState;
                     _logger.LogInfo($"Initial auto-tuning state synchronized: {initialAutoTuningState}");
-                    
-                    // Initialize frequency display
                     _frequencyChart.UpdateFrequencyDisplay(_autoTuner.LeftFreq);
-                }
-                
+                });
+
                 devices = new ObservableCollection<AudioDeviceInfo>(audioCaptureInstance.GetAudioCaptureDevices());
 
                 if (devices.Count == 0)
